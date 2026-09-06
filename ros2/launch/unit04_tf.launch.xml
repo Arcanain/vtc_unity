@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+  Static TF tree for the vtc_unity unit04 robot.
+
+  Unity does not publish TF, so rviz2 cannot transform any sensor frame and
+  drops every message ("queue is full"). These transforms are read from
+  Assets/unit04_unity/Prefab/unit04.prefab and converted from Unity
+  coordinates to ROS with ros = (uz, -ux, uy).
+
+  Usage:
+    ros2 launch ~/vtc_ros2_patch/unit04_tf.launch.xml
+  Then set the rviz2 Fixed Frame to base_footprint (or base_link).
+-->
+<launch>
+
+  <!-- ground plane -> robot body (wheel radius) -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_base_link"
+        args="--x 0 --y 0 --z 0.20316
+              --frame-id base_footprint --child-frame-id base_link"/>
+
+  <!-- front 2D LiDAR -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_front_lrf"
+        args="--x 0.2215 --y 0 --z 0.046839997
+              --frame-id base_link --child-frame-id front_lrf_link"/>
+
+  <!-- rear 2D LiDAR (rotated 180 deg in the prefab) -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_rear_lrf"
+        args="--x -0.452 --y 0 --z 0.046839997 --yaw 3.141592653589793
+              --frame-id base_link --child-frame-id rear_lrf_link"/>
+
+  <!-- GNSS antenna (rotated 180 deg in the prefab) -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_gps"
+        args="--x -0.06229 --y 0 --z 0.42055202 --yaw 3.141592653589793
+              --frame-id base_link --child-frame-id gps_link"/>
+
+  <!-- Velodyne VLP16 -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_velodyne"
+        args="--x -0.06229 --y 0 --z 0.431
+              --frame-id base_link --child-frame-id velodyne"/>
+
+  <!-- IMU. Its frame_id is literally "Unity" in IMU.prefab. -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_imu"
+        args="--x -0.066 --y 0 --z 0.184
+              --frame-id base_link --child-frame-id Unity"/>
+
+  <!-- RGB camera. Its frame_id is literally "Camera" in RGB Camera.prefab. -->
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_camera"
+        args="--x 0.041 --y 0 --z 0.38
+              --frame-id base_link --child-frame-id Camera"/>
+
+</launch>
