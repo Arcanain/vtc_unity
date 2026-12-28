@@ -23,10 +23,14 @@ namespace RosSharp.RosBridgeClient
         }
 
         public string FrameId = "imu";
+        public float PublishRateHz = 50.0f;
         private Transform trans;
         private Rigidbody rb;
         private MessageTypes.Sensor.Imu message;
         private float deltaTime;
+        private float period;
+        private float elapsed;
+        private float lastPublishTime;
 
         /// previous value in the world frame
         private Vector3 LastVelocity = Vector3.zero;
@@ -37,10 +41,17 @@ namespace RosSharp.RosBridgeClient
             InitializeMessage();
             rb = GetComponent<Rigidbody>();
             trans = GetComponent<Transform>();
+            period = 1.0f / Mathf.Max(PublishRateHz, 0.0001f);
+            lastPublishTime = Time.fixedTime;
         }
 
         private void FixedUpdate()
         {
+            elapsed += Time.fixedDeltaTime;
+            // Half a tick of slack keeps float rounding from delaying a full tick.
+            if (elapsed < period - 0.5f * Time.fixedDeltaTime)
+                return;
+            elapsed -= period;
             UpdateMessage();
         }
 
@@ -55,7 +66,10 @@ namespace RosSharp.RosBridgeClient
             message.header.Update();
             Transform transform = trans;
             Rigidbody rigidbody = rb;
-            deltaTime = Time.deltaTime;
+            deltaTime = Time.fixedTime - lastPublishTime;
+            lastPublishTime = Time.fixedTime;
+            if (deltaTime <= 0.0f)
+                return;
             message.orientation = GetGeometryQuaternion(transform);
             message.angular_velocity = GetAngularVelocity(rigidbody);
             message.linear_acceleration = GetLinearAcceleration(transform, rigidbody);
