@@ -170,9 +170,10 @@ namespace RosSharp.RosBridgeClient
         private void FixedUpdate()
         {
             elapsed += Time.fixedDeltaTime;
-            if (elapsed < publishPeriod)
+            // Half a tick of slack keeps float rounding from delaying a full tick.
+            if (elapsed < publishPeriod - 0.5f * Time.fixedDeltaTime)
                 return;
-            elapsed = 0.0f;
+            elapsed -= publishPeriod;
 
             UpdateMessage();
         }
