@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using RosSharp.RosBridgeClient;
 using UnityEditor;
@@ -26,7 +25,6 @@ public static class ArcanainRobotBuilder
     private static readonly Vector3 GNSS = new Vector3(0.0f, 0.85f, 0.0f);
 
     // From CAD.
-    private const float WHEEL_WIDTH = 0.045f;
     private const float CASTER_RADIUS = 0.05f;
     private const float CASTER_X = 0.093f;
     private const float CAD_WHEEL_RADIUS = 0.110f;
@@ -42,10 +40,6 @@ public static class ArcanainRobotBuilder
     private const float WHEEL_MASS = 3.0f;
     private static readonly Vector3 CENTER_OF_MASS = new Vector3(0.0f, 0.25f, -0.12f);
 
-    private const int WHEEL_SEGMENTS = 64;
-    // Narrower rim at the edges, so the tire touches the ground at its center.
-    private const float WHEEL_CROWN = 0.004f;
-
     [MenuItem("Arcanain/Rebuild robot prefab")]
     public static void Build()
     {
@@ -54,7 +48,6 @@ public static class ArcanainRobotBuilder
 
         PhysicMaterial tire = SaveMaterial("tire", 0.9f, PhysicMaterialCombine.Average);
         PhysicMaterial caster = SaveMaterial("caster", 0.0f, PhysicMaterialCombine.Minimum);
-        Mesh wheelMesh = SaveWheelMesh();
 
         GameObject robot = new GameObject("arcanain_robot");
         Rigidbody body = robot.AddComponent<Rigidbody>();
@@ -65,8 +58,8 @@ public static class ArcanainRobotBuilder
         AddModel(visuals, "arcanain_body");
         AddModel(visuals, "arcanain_casters");
 
-        HingeJoint left = AddWheel(robot, "left_wheel", -0.5f * TREAD, wheelMesh, tire);
-        HingeJoint right = AddWheel(robot, "right_wheel", 0.5f * TREAD, wheelMesh, tire);
+        HingeJoint left = AddWheel(robot, "left_wheel", -0.5f * TREAD, tire);
+        HingeJoint right = AddWheel(robot, "right_wheel", 0.5f * TREAD, tire);
         AddBaseComponents(robot, left, right);
 
         GameObject laser = NewChild(robot, "laser", LIDAR);
@@ -138,14 +131,15 @@ public static class ArcanainRobotBuilder
     }
 
     private static HingeJoint AddWheel(
-        GameObject robot, string name, float x, Mesh mesh, PhysicMaterial tire)
+        GameObject robot, string name, float x, PhysicMaterial tire)
     {
         GameObject wheel = NewChild(robot, name, new Vector3(x, WHEEL_RADIUS, 0.0f));
         wheel.AddComponent<Rigidbody>().mass = WHEEL_MASS;
 
-        MeshCollider collider = wheel.AddComponent<MeshCollider>();
-        collider.sharedMesh = mesh;
-        collider.convex = true;
+        // A cylinder mesh rocks on its facets and never comes to rest. The cost
+        // of a sphere is that it sticks out 8 cm further sideways than the tire.
+        SphereCollider collider = wheel.AddComponent<SphereCollider>();
+        collider.radius = WHEEL_RADIUS;
         collider.sharedMaterial = tire;
 
         HingeJoint hinge = wheel.AddComponent<HingeJoint>();
@@ -192,42 +186,6 @@ public static class ArcanainRobotBuilder
         material.dynamicFriction = friction;
         material.frictionCombine = combine;
         return SaveAsset(material, GENERATED + name + ".physicMaterial");
-    }
-
-    private static Mesh SaveWheelMesh()
-    {
-        List<Vector3> vertices = new List<Vector3>();
-        List<int> triangles = new List<int>();
-        float[] offsets = { -0.5f * WHEEL_WIDTH, 0.0f, 0.5f * WHEEL_WIDTH };
-        float[] radii = { WHEEL_RADIUS - WHEEL_CROWN, WHEEL_RADIUS, WHEEL_RADIUS - WHEEL_CROWN };
-
-        for (int ring = 0; ring < offsets.Length; ring++)
-        {
-            for (int i = 0; i < WHEEL_SEGMENTS; i++)
-            {
-                float angle = 2.0f * Mathf.PI * i / WHEEL_SEGMENTS;
-                vertices.Add(new Vector3(offsets[ring],
-                    radii[ring] * Mathf.Sin(angle), radii[ring] * Mathf.Cos(angle)));
-            }
-        }
-        for (int ring = 0; ring + 1 < offsets.Length; ring++)
-        {
-            for (int i = 0; i < WHEEL_SEGMENTS; i++)
-            {
-                int a = ring * WHEEL_SEGMENTS + i;
-                int b = ring * WHEEL_SEGMENTS + (i + 1) % WHEEL_SEGMENTS;
-                triangles.AddRange(new[] { a, b, a + WHEEL_SEGMENTS });
-                triangles.AddRange(new[] { b, b + WHEEL_SEGMENTS, a + WHEEL_SEGMENTS });
-            }
-        }
-
-        Mesh mesh = new Mesh();
-        mesh.name = "wheel_collider";
-        mesh.SetVertices(vertices);
-        mesh.SetTriangles(triangles, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return SaveAsset(mesh, GENERATED + "wheel_collider.asset");
     }
 
     // Overwrites in place, so references from the prefab survive a rebuild.
