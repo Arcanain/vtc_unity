@@ -53,6 +53,26 @@ sudo apt install ros-humble-rosbridge-suite ros-humble-velodyne \
 
 ## 本リポジトリでの変更点
 
+### 0. 実機寸法のロボット (`arcanain_robot`)
+
+`VirtualTsukubaChallenge.unity` では、unit04 の代わりに実機の寸法に合わせた `arcanain_robot` を使います
+（unit04 は無効化してシーンに残しています）。形状は [arumi_chan_cad](https://github.com/Arcanain/arumi_chan_cad) を参考にしています。
+
+| トピック | 向き | 内容 |
+|---|---|---|
+| `/cmd_vel` | 購読 | 0.5 秒途絶えると停止 |
+| `/odrive_odom` | 配信 20 Hz | 車輪の回転から計算。実機と同じ直径 0.215 m を仮定するため約 1.2 % 長く出る |
+| `/sim/ground_truth` | 配信 20 Hz | 真値。**評価専用** |
+| `/scan`、`/ublox_gps_node/fix`、`/imu` | 配信 | センサー |
+
+```bash
+ros2 launch ros2/launch/arcanain_robot_tf.launch.xml                  # TF
+ros2 launch ros2/launch/arcanain_robot_tf.launch.xml laser_tf:=false  # emcl2_origin.py と一緒に使うとき
+```
+
+寸法や重さを変えるときは `Assets/arcanain_robot/Editor/ArcanainRobotBuilder.cs` の値を直し、
+Unity のメニュー **Arcanain → Rebuild robot prefab** を実行します。
+
 ### 1. ROS 2 対応 (`header.seq` 問題の解消)
 
 本プロジェクトの Unity 側通信は **ROS# (RosSharp)** が担っており、ROS 1 形式のヘッダを送信します。

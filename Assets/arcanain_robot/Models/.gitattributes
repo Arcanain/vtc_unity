@@ -1,0 +1,2 @@
+# Small files, stored in plain git because the LFS budget is used up.
+*.obj -filter -diff -merge text eol=lf

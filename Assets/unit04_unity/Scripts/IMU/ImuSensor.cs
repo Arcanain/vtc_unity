@@ -28,7 +28,7 @@ namespace RosSharp.RosBridgeClient
         private MessageTypes.Sensor.Imu message;
         private float deltaTime;
 
-        /// previous value
+        /// previous value in the world frame
         private Vector3 LastVelocity = Vector3.zero;
 
         protected override void Start()
@@ -82,20 +82,25 @@ namespace RosSharp.RosBridgeClient
         private MessageTypes.Geometry.Vector3 GetAngularVelocity(Rigidbody rigidbody)
         {
             MessageTypes.Geometry.Vector3 result = new MessageTypes.Geometry.Vector3();
-            result.x = rigidbody.angularVelocity.Unity2Ros().x;
-            result.y = rigidbody.angularVelocity.Unity2Ros().y;
-            result.z = rigidbody.angularVelocity.Unity2Ros().z;
+            // Body frame. Angular velocity is an axial vector, so the change
+            // from Unity's left-handed to ROS's right-handed axes flips it.
+            Vector3 angular = -rigidbody.transform.InverseTransformDirection(
+                rigidbody.angularVelocity).Unity2Ros();
+            result.x = angular.x;
+            result.y = angular.y;
+            result.z = angular.z;
             return result;
         }
 
         private MessageTypes.Geometry.Vector3 GetLinearAcceleration(Transform transform, Rigidbody rigidbody)
         {
-            // move element
-            Vector3 localLinearVelocity = transform.InverseTransformDirection(rigidbody.velocity);
-            Vector3 acceleration = ( localLinearVelocity - LastVelocity ) / deltaTime;
-            LastVelocity = localLinearVelocity;
-            //gravity element
-            acceleration += transform.InverseTransformDirection(Physics.gravity);
+            // An accelerometer measures acceleration minus gravity, so it
+            // reads +9.8 upwards at rest (REP 145). Velocities are compared in
+            // the world frame to keep the centripetal part while turning.
+            Vector3 worldAcceleration = ( rigidbody.velocity - LastVelocity ) / deltaTime;
+            LastVelocity = rigidbody.velocity;
+            Vector3 acceleration = transform.InverseTransformDirection(
+                worldAcceleration - Physics.gravity);
 
             MessageTypes.Geometry.Vector3 result = new MessageTypes.Geometry.Vector3();
             result.x = acceleration.Unity2Ros().x;

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+  TF for arcanain_robot. Replaces unit04_tf.launch.xml; do not run both.
+
+  Usage:
+    ros2 launch ros2/launch/arcanain_robot_tf.launch.xml
+  Together with emcl2_origin.py, which already sends base_link -> laser:
+    ros2 launch ros2/launch/arcanain_robot_tf.launch.xml laser_tf:=false
+-->
+<launch>
+  <arg name="laser_tf" default="true"/>
+
+  <!-- odom -> base_link -->
+  <executable cmd="python3 $(dirname)/../sim_odom_tf.py" output="screen"/>
+
+  <!-- Same values as emcl2_origin.py. The simulated LiDAR sits at the measured
+       (-0.13, 0, 0.41), so the 1 cm difference of the real robot remains. -->
+  <node if="$(var laser_tf)" pkg="tf2_ros" exec="static_transform_publisher" name="tf_laser"
+        args="--x -0.14 --y 0 --z 0.4 --frame-id base_link --child-frame-id laser"/>
+
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_gps"
+        args="--x 0 --y 0 --z 0.85 --frame-id base_link --child-frame-id gps"/>
+
+  <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_imu"
+        args="--x 0 --y 0 --z 0 --frame-id base_link --child-frame-id imu"/>
+</launch>
