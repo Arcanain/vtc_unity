@@ -3318,8 +3318,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a7f1c62b48d4e5a9c1d0f83e6b27a94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Topic: /front_lrf/scan
-  FrameId: front_lrf_link
+  Topic: /scan
+  FrameId: laser
   HitLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3384,5 +3384,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 581208a12b14b6e239a3f23a8a5da072, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Topic: /gps/fix
-  FrameId: gps_link
+  Topic: /ublox_gps_node/fix
+  FrameId: gps

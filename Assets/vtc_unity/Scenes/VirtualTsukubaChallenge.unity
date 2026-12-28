@@ -38,12 +38,11 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0, g: 0, b: 0, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
-  serializedVersion: 11
+  serializedVersion: 12
   m_GIWorkflowMode: 1
   m_GISettings:
     serializedVersion: 2
@@ -98,7 +97,7 @@ LightmapSettings:
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
   m_LightingDataAsset: {fileID: 0}
-  m_UseShadowmask: 1
+  m_LightingSettings: {fileID: 0}
 --- !u!196 &4
 NavMeshSettings:
   serializedVersion: 2
@@ -118,6 +117,8 @@ NavMeshSettings:
     manualTileSize: 0
     tileSize: 256
     accuratePlacement: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
@@ -132,6 +133,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: Environment
+      objectReference: {fileID: 0}
+    - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
         type: 3}
@@ -150,6 +156,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
         type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
+        type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
@@ -162,16 +173,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
-        type: 3}
-      propertyPath: m_RootOrder
-      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 7449043700242258822, guid: b31c3d008e28d4fd1b25942c44687fab,
         type: 3}
@@ -270,6 +271,7 @@ Transform:
   m_LocalRotation: {x: 0.11233175, y: 0.70784265, z: -0.11561684, w: 0.6877305}
   m_LocalPosition: {x: 218.238, y: 26.481, z: -59.584}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_RootOrder: 0
@@ -307,6 +309,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
         type: 3}
+      propertyPath: m_RootOrder
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
+        type: 3}
       propertyPath: m_LocalPosition.x
       value: 220.6
       objectReference: {fileID: 0}
@@ -322,6 +329,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
         type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.68499315
+      objectReference: {fileID: 0}
+    - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
+        type: 3}
       propertyPath: m_LocalRotation.x
       value: -0
       objectReference: {fileID: 0}
@@ -334,16 +346,6 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalRotation.z
       value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.68499315
-      objectReference: {fileID: 0}
-    - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
-        type: 3}
-      propertyPath: m_RootOrder
-      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3995984149041567873, guid: 7f5dd12e559312e18a9beb3667e772bc,
         type: 3}
@@ -364,6 +366,16 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: unit04
+      objectReference: {fileID: 0}
+    - target: {fileID: 6692829776073990274, guid: 7f5dd12e559312e18a9beb3667e772bc,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6715901741017404424, guid: 7f5dd12e559312e18a9beb3667e772bc,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7f5dd12e559312e18a9beb3667e772bc, type: 3}

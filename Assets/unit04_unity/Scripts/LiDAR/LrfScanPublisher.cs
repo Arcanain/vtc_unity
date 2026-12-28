@@ -3,7 +3,10 @@ using UnityEngine;
 namespace RosSharp.RosBridgeClient
 {
     /// <summary>
-    /// 2D LiDAR (LRF) simulator publishing sensor_msgs/LaserScan.
+    /// 2D LiDAR simulator publishing sensor_msgs/LaserScan.
+    /// The defaults match the RPLIDAR S2 on the real robot (sllidar_ros2,
+    /// scan_mode DenseBoost) so the two can be swapped: 360 deg over 3240
+    /// rays at 10 Hz, measured from a reference run on 2026-09-14.
     /// Named LrfScanPublisher because RosSharp already ships a
     /// LaserScanPublisher that pairs with LaserScanReader.
     /// Attach to the same GameObject as a RosConnector, e.g. the front_lrf
@@ -11,21 +14,28 @@ namespace RosSharp.RosBridgeClient
     /// </summary>
     public class LrfScanPublisher : UnityPublisher<MessageTypes.Sensor.LaserScan>
     {
-        public string FrameId = "front_lrf_link";
+        // Matches frame_id in sllidar_s2_launch.py on the real robot.
+        public string FrameId = "laser";
 
         [Header("Scan geometry")]
         [Tooltip("Start angle in degrees. ROS measures CCW from the sensor's forward axis.")]
-        public float AngleMinDeg = -135.0f;
-        public float AngleMaxDeg = 135.0f;
-        [Tooltip("Number of rays. Hokuyo UTM-30LX over 270 deg is 1081.")]
-        public int NumberOfRays = 1081;
+        public float AngleMinDeg = -180.0f;
+        public float AngleMaxDeg = 180.0f;
+        [Tooltip("Number of rays. The RPLIDAR S2 reports 3240 over a full turn.")]
+        public int NumberOfRays = 3240;
 
         [Header("Range")]
-        public float RangeMin = 0.1f;
+        public float RangeMin = 0.05f;
         public float RangeMax = 30.0f;
 
         [Header("Update")]
-        public float ScanRateHz = 40.0f;
+        public float ScanRateHz = 10.0f;
+
+        [Header("Reported values")]
+        [Tooltip("Intensity written for every hit. The RPLIDAR S2 reports a constant 47 for valid returns and 0 otherwise.")]
+        public float IntensityOnHit = 47.0f;
+        [Tooltip("Report unmeasured rays as +inf like the real driver. Requires FloatFormatHandling.Symbol (see RosSharpJsonSettings). Turn off to fall back to range_max + 1.")]
+        public bool UseInfinityForInvalid = true;
 
         [Header("Raycast")]
         public LayerMask HitLayers = ~0;
@@ -60,12 +70,13 @@ namespace RosSharp.RosBridgeClient
             message.angle_min = angleMin;
             message.angle_max = angleMax;
             message.angle_increment = (angleMax - angleMin) / (NumberOfRays - 1);
-            message.time_increment = 0.0f;
+            // Time between two rays. The real driver reports scan_time / rays.
+            message.time_increment = scanPeriod / NumberOfRays;
             message.scan_time = scanPeriod;
             message.range_min = RangeMin;
             message.range_max = RangeMax;
             message.ranges = new float[NumberOfRays];
-            message.intensities = new float[0];
+            message.intensities = new float[NumberOfRays];
 
             gizmoPoints = new Vector3[NumberOfRays];
         }
@@ -100,15 +111,22 @@ namespace RosSharp.RosBridgeClient
                     && hit.distance >= RangeMin)
                 {
                     message.ranges[i] = hit.distance;
+                    message.intensities[i] = IntensityOnHit;
                     gizmoPoints[i] = hit.point;
                 }
                 else
                 {
-                    // Readings outside [range_min, range_max] are invalid.
-                    // ROS drivers usually report +inf here, but Infinity is
-                    // not valid JSON, so report a value beyond range_max
-                    // instead. Consumers discard it the same way.
-                    message.ranges[i] = RangeMax + 1.0f;
+                    // Unmeasured rays. The real driver reports +inf with an
+                    // intensity of 0. Infinity is not standard JSON, so it
+                    // only survives the bridge while the serializer writes it
+                    // as a bare symbol; RosSharpJsonSettings arranges that.
+                    // If that ever stops working, clear UseInfinityForInvalid
+                    // and consumers still discard the value for exceeding
+                    // range_max.
+                    message.ranges[i] = UseInfinityForInvalid
+                        ? float.PositiveInfinity
+                        : RangeMax + 1.0f;
+                    message.intensities[i] = 0.0f;
                     gizmoPoints[i] = transform.position + direction * RangeMax;
                 }
             }

@@ -18,20 +18,25 @@
         args="--x 0 --y 0 --z 0.20316
               --frame-id base_footprint --child-frame-id base_link"/>
 
-  <!-- front 2D LiDAR -->
+  <!-- Front 2D LiDAR, published as "laser" to match the RPLIDAR S2 on the
+       real robot. The real sllidar_s2_launch.py declares base_link -> laser
+       at (0, 0, 0.2); the offset here is unit04's actual mounting position
+       taken from unit04.prefab. -->
   <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_front_lrf"
         args="--x 0.2215 --y 0 --z 0.046839997
-              --frame-id base_link --child-frame-id front_lrf_link"/>
+              --frame-id base_link --child-frame-id laser"/>
 
   <!-- rear 2D LiDAR (rotated 180 deg in the prefab) -->
   <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_rear_lrf"
         args="--x -0.452 --y 0 --z 0.046839997 --yaw 3.141592653589793
               --frame-id base_link --child-frame-id rear_lrf_link"/>
 
-  <!-- GNSS antenna (rotated 180 deg in the prefab) -->
+  <!-- GNSS antenna (rotated 180 deg in the prefab).
+       The real robot declares base_link -> gps with zero translation, but the
+       offset here is the actual mounting position taken from unit04.prefab. -->
   <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_gps"
         args="--x -0.06229 --y 0 --z 0.42055202 --yaw 3.141592653589793
-              --frame-id base_link --child-frame-id gps_link"/>
+              --frame-id base_link --child-frame-id gps"/>
 
   <!-- Velodyne VLP16 -->
   <node pkg="tf2_ros" exec="static_transform_publisher" name="tf_velodyne"

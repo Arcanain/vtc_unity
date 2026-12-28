@@ -1,7 +1,9 @@
 #!/bin/bash
 # Starts rosbridge with the seq-tolerant rosbridge_library produced by
 # setup_rosbridge_patch.sh. Run that script once before using this one.
-set -euo pipefail
+# Note: -u is deliberately omitted. ROS's setup.bash dereferences
+# unset variables (AMENT_TRACE_SETUP_FILES etc.) and would abort under it.
+set -eo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIST=${ROS_DISTRO:-humble}

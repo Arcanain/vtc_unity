@@ -5,20 +5,23 @@ namespace RosSharp.RosBridgeClient
 {
     /// <summary>
     /// Measurement quality of the simulated GNSS receiver.
-    /// NavSatStatus has no dedicated RTK value, so ROS drivers conventionally
-    /// report both RTK Fixed and RTK Float as STATUS_GBAS_FIX and express the
-    /// difference through the covariance.
+    /// The status values follow what the u-blox driver actually reports
+    /// (ublox_gps/include/ublox_gps/ublox_firmware7plus.hpp): STATUS_GBAS_FIX
+    /// is used only when the carrier phase is fixed, so RTK Float falls back
+    /// to STATUS_FIX just like single point positioning. Float and Single are
+    /// therefore distinguished by the covariance, not by the status.
     /// </summary>
     public enum GnssFixQuality
     {
-        RtkFixed,   // clear sky, centimeter level
+        RtkFixed,   // carrier phase fixed, centimeter level
         RtkFloat,   // near trees or buildings, decimeter level
         Single,     // no corrections, meter level
         NoFix       // unable to fix position
     }
 
     /// <summary>
-    /// GNSS receiver simulator publishing sensor_msgs/NavSatFix.
+    /// GNSS receiver simulator publishing sensor_msgs/NavSatFix, shaped after
+    /// the u-blox receiver on the real robot so the two can be swapped.
     /// The Unity world origin is treated as the local tangent plane origin
     /// given by OriginLatitude / OriginLongitude / OriginAltitude, with
     /// Unity +x as East, +z as North and +y as Up.
@@ -42,18 +45,22 @@ namespace RosSharp.RosBridgeClient
             }
         }
 
-        public string FrameId = "gps_link";
+        // Matches frame_id in the real receiver's config
+        // (ublox_gps/config/c94_m8p_rover.yaml).
+        public string FrameId = "gps";
 
         [Header("Fix quality")]
         [Tooltip("Switch this at runtime to emulate losing the RTK fix.")]
         public GnssFixQuality FixQuality = GnssFixQuality.RtkFixed;
 
+        // Defaults are the medians measured on the real robot over a 522 s run
+        // (2376 samples of /ublox_gps_node/fix, Tsukuba, 2024-10-26).
         [Header("Accuracy per quality (one sigma, meters)")]
-        [Tooltip("RTK Fixed: 1-2 cm horizontal, 2-3 cm vertical.")]
-        public Accuracy RtkFixedAccuracy = new Accuracy(0.02f, 0.03f);
-        [Tooltip("RTK Float: decimeter level, typical near trees or buildings.")]
-        public Accuracy RtkFloatAccuracy = new Accuracy(0.30f, 0.50f);
-        [Tooltip("Single point positioning with no corrections.")]
+        [Tooltip("RTK Fixed. Measured median on the real receiver: 1.40 / 1.70 cm.")]
+        public Accuracy RtkFixedAccuracy = new Accuracy(0.014f, 0.017f);
+        [Tooltip("RTK Float. Measured median on the real receiver: 18.80 / 20.70 cm.")]
+        public Accuracy RtkFloatAccuracy = new Accuracy(0.188f, 0.207f);
+        [Tooltip("Single point positioning with no corrections. Not present in the reference run.")]
         public Accuracy SingleAccuracy = new Accuracy(1.50f, 3.00f);
 
         [Header("Geodetic origin of the Unity world origin")]
@@ -137,11 +144,14 @@ namespace RosSharp.RosBridgeClient
                 return;
             }
 
-            // RTK, fixed or float, is reported as ground based augmentation.
+            // Only a fixed carrier phase solution counts as ground based
+            // augmentation. The u-blox driver reports RTK Float through
+            // STATUS_FIX, the same value as single point positioning, and
+            // leaves the covariance to express the difference.
             message.status.status =
-                (FixQuality == GnssFixQuality.Single)
-                    ? MessageTypes.Sensor.NavSatStatus.STATUS_FIX
-                    : MessageTypes.Sensor.NavSatStatus.STATUS_GBAS_FIX;
+                (FixQuality == GnssFixQuality.RtkFixed)
+                    ? MessageTypes.Sensor.NavSatStatus.STATUS_GBAS_FIX
+                    : MessageTypes.Sensor.NavSatStatus.STATUS_FIX;
 
             message.position_covariance_type =
                 MessageTypes.Sensor.NavSatFix.COVARIANCE_TYPE_DIAGONAL_KNOWN;
