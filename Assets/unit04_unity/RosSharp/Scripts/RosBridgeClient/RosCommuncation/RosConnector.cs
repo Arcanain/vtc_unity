@@ -35,6 +35,11 @@ namespace RosSharp.RosBridgeClient
 
         public virtual void Awake()
         {
+            // Lets each PC choose its rosbridge host without editing prefabs.
+            string urlOverride = Environment.GetEnvironmentVariable("VTC_ROSBRIDGE_URL");
+            if (!string.IsNullOrEmpty(urlOverride))
+                RosBridgeServerUrl = urlOverride;
+
             IsConnected = new ManualResetEvent(false);
             new Thread(ConnectAndWait).Start();
         }
