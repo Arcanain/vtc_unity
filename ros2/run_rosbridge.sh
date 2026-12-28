@@ -14,6 +14,14 @@ if [ ! -d "$HERE/rosbridge_patched/rosbridge_library" ]; then
     exit 1
 fi
 
+# The patched copy must match the installed rosbridge_server.
+INSTALLED=$(dpkg-query -W -f='${Version}' "ros-$DIST-rosbridge-library")
+if [ "$(cat "$HERE/rosbridge_patched/VERSION" 2>/dev/null)" != "$INSTALLED" ]; then
+    echo "Patched rosbridge_library is out of date. Run again:" >&2
+    echo "  $HERE/setup_rosbridge_patch.sh" >&2
+    exit 1
+fi
+
 source "/opt/ros/$DIST/setup.bash"
 export PYTHONPATH="$HERE/rosbridge_patched:${PYTHONPATH:-}"
 exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml "$@"

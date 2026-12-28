@@ -57,4 +57,20 @@ else:
     sys.exit("Unexpected message_conversion.py layout; patch manually.")
 PY
 
+python3 - "$DEST/rosbridge_library/util/__init__.py" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+start = src.find("try:\n    import ujson")
+end = src.find("import bson")
+if start < 0 or end < start:
+    sys.exit("Unexpected util/__init__.py layout; patch manually.")
+# ujson rejects Infinity, which LaserScan uses for unmeasured rays.
+open(path, "w").write(src[:start] + "import json  # noqa: F401\n\n" + src[end:])
+print("Patched util/__init__.py")
+PY
+
+# run_rosbridge.sh compares this with the installed version.
+dpkg-query -W -f='${Version}' "ros-$DIST-rosbridge-library" > "$DEST/VERSION"
+
 echo "Done. Start rosbridge with: $HERE/run_rosbridge.sh"
