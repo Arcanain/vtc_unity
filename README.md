@@ -61,9 +61,20 @@ sudo apt install ros-humble-rosbridge-suite ros-humble-velodyne \
 | トピック | 向き | 内容 |
 |---|---|---|
 | `/cmd_vel` | 購読 | 0.5 秒途絶えると停止 |
-| `/odrive_odom` | 配信 20 Hz | 車輪の回転から計算。実機と同じ直径 0.215 m を仮定するため約 1.2 % 長く出る |
+| `/odrive_odom` | 配信 20 Hz | 車輪の回転から計算。実機と同じ直径 0.215 m を仮定するため約 1.2 % 長く出る。旋回角は実機に合わせて約 1.9 % 多い |
 | `/sim/ground_truth` | 配信 20 Hz | 真値。**評価専用** |
 | `/scan`、`/ublox_gps_node/fix`、`/imu` | 配信 | センサー |
+
+センサーの誤差は、静止中と旋回中の実機の記録（2026年11月）に合わせています。Inspector で変えられ、0 にすると誤差なしになります。
+
+| 場所 | 項目 | 値 | 内容 |
+|---|---|---|---|
+| `LrfScanPublisher` | `NoiseSigma`、`NoiseSigmaPerMeter` | 0.002、0.0004 | 距離のばらつき（15 m で 8 mm） |
+| | `MeasuredRangeMax`、`DropoutRate` | 55、0.01 | 届く距離 [m]、ランダムに消える点の割合 |
+| `GnssPublisher` | `RtkFixedSampleSigma` | 0.004 | 1回ごとの雑音 [m] |
+| | `RtkFixedDriftSigma` | 0.004 | ゆっくり動くずれ [m]。**建物の近くを試すときは 0.04** |
+| `DiffDriveController` | `CommandDelaySeconds` | 0.14 | 指令が効き始めるまでの追加の遅れ [秒] |
+| `WheelOdometryPublisher` | `TurnErrorMean`、`TurnErrorSigma` | 0.007、0.01 | 旋回角の回りすぎと、そのばらつき |
 
 ```bash
 ros2 launch ros2/launch/arcanain_robot_tf.launch.xml                  # TF

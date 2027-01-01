@@ -43,12 +43,13 @@ namespace Arcanain.Robot
         /// <param name="leftAngle">Left wheel rotation since the last call [rad].</param>
         /// <param name="rightAngle">Right wheel rotation since the last call [rad].</param>
         /// <param name="now">Time of this sample [s].</param>
-        public void Update(double leftAngle, double rightAngle, double now)
+        /// <param name="turnError">Share by which the turn is overestimated, e.g. 0.007.</param>
+        public void Update(double leftAngle, double rightAngle, double now, double turnError = 0.0)
         {
             double left = leftAngle * wheelRadius;
             double right = rightAngle * wheelRadius;
             double distance = 0.5 * (right + left);
-            double turn = (right - left) / tread;
+            double turn = (right - left) / tread * (1.0 + turnError);
 
             // The real node adds the step along (yaw - turn). Kept on purpose.
             double heading = Yaw - turn;

@@ -23,8 +23,17 @@ namespace RosSharp.RosBridgeClient
         public int VelocityWindow = 5;
         public float PublishRateHz = 20.0f;
 
+        [Header("Turn error, on top of the wrong diameter")]
+        [Tooltip("Share by which turns are overestimated, e.g. by tyre scrub.")]
+        public float TurnErrorMean = 0.0f;
+        [Tooltip("Standard deviation of that share.")]
+        public float TurnErrorSigma = 0.0f;
+        [Tooltip("How long one error lasts [s], about one turn.")]
+        public float TurnErrorSeconds = 5.0f;
+
         private MessageTypes.Nav.Odometry message;
         private WheelOdometry odometry;
+        private SlowError turnError;
         private float period;
         private float elapsed;
         private float lastLeft;
@@ -36,6 +45,7 @@ namespace RosSharp.RosBridgeClient
         {
             base.Start();
             odometry = new WheelOdometry(AssumedWheelDiameter, AssumedTread, VelocityWindow);
+            turnError = new SlowError(new GaussianNoise(), TurnErrorSeconds);
             period = 1.0f / Mathf.Max(PublishRateHz, 0.0001f);
             lastLeft = GetWheelAngle(LeftWheel);
             lastRight = GetWheelAngle(RightWheel);
@@ -56,7 +66,8 @@ namespace RosSharp.RosBridgeClient
                 return;
             elapsed -= period;
 
-            odometry.Update(sumLeft, sumRight, Time.fixedTimeAsDouble);
+            double error = TurnErrorMean + turnError.Update(TurnErrorSigma, period);
+            odometry.Update(sumLeft, sumRight, Time.fixedTimeAsDouble, error);
             sumLeft = 0.0;
             sumRight = 0.0;
 

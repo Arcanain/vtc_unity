@@ -346,8 +346,12 @@ MonoBehaviour:
   AngleMinDeg: -180
   AngleMaxDeg: 180
   NumberOfRays: 3240
-  RangeMin: 0.05
+  RangeMin: 0.15
   RangeMax: 30
+  MeasuredRangeMax: 55
+  NoiseSigma: 0.002
+  NoiseSigmaPerMeter: 0.0004
+  DropoutRate: 0.01
   ScanRateHz: 10
   IntensityOnHit: 47
   UseInfinityForInvalid: 1
@@ -624,6 +628,9 @@ MonoBehaviour:
   OriginAltitude: 40
   PublishRateHz: 5
   EnableNoise: 1
+  RtkFixedSampleSigma: 0.004
+  RtkFixedDriftSigma: 0.004
+  DriftSeconds: 60
 --- !u!1 &3502506436717425294
 GameObject:
   m_ObjectHideFlags: 0
@@ -895,6 +902,7 @@ MonoBehaviour:
   RightWheel: {fileID: 6648274668155574794}
   WheelRadius: 0.1062
   Tread: 0.42
+  CommandDelaySeconds: 0.14
   CommandTimeout: 0.5
   MaxTorque: 12
   ProportionalGain: 1
@@ -920,6 +928,9 @@ MonoBehaviour:
   AssumedTread: 0.42
   VelocityWindow: 5
   PublishRateHz: 20
+  TurnErrorMean: 0.007
+  TurnErrorSigma: 0.01
+  TurnErrorSeconds: 5
 --- !u!114 &9150067145304907208
 MonoBehaviour:
   m_ObjectHideFlags: 0

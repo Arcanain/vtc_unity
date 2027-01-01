@@ -16,6 +16,8 @@ namespace RosSharp.RosBridgeClient
         public float WheelRadius = 0.1062f;
         [Tooltip("Distance between the wheel centers [m].")]
         public float Tread = 0.42f;
+        [Tooltip("Extra time until a command acts [s]. Added to the lag of the simulated motors.")]
+        public float CommandDelaySeconds = 0.0f;
         [Tooltip("Stop after this long without a command [s]. 0 disables it.")]
         public float CommandTimeout = 0.5f;
         [Tooltip("Largest torque per wheel [N m]. Provisional.")]
@@ -31,6 +33,7 @@ namespace RosSharp.RosBridgeClient
         private const int SOLVER_ITERATIONS = 20;
 
         private readonly object commandLock = new object();
+        private CommandDelay delay;
         private CommandWatchdog watchdog;
         private WheelSpeedController leftController;
         private WheelSpeedController rightController;
@@ -43,6 +46,7 @@ namespace RosSharp.RosBridgeClient
 
         protected override void Start()
         {
+            delay = new CommandDelay(CommandDelaySeconds);
             watchdog = new CommandWatchdog(CommandTimeout);
             leftController = new WheelSpeedController(ProportionalGain, IntegralGain, MaxTorque);
             rightController = new WheelSpeedController(ProportionalGain, IntegralGain, MaxTorque);
@@ -79,11 +83,13 @@ namespace RosSharp.RosBridgeClient
             lock (commandLock)
             {
                 if (isMessageReceived)
-                    watchdog.Set(receivedLinear, receivedAngular, Time.fixedTimeAsDouble);
+                    delay.Add(receivedLinear, receivedAngular, Time.fixedTimeAsDouble);
                 isMessageReceived = false;
             }
 
             double linear, angular, left, right;
+            if (delay.TryTake(Time.fixedTimeAsDouble, out linear, out angular))
+                watchdog.Set(linear, angular, Time.fixedTimeAsDouble);
             watchdog.TryGet(Time.fixedTimeAsDouble, out linear, out angular);
             DiffDriveKinematics.ToWheelSpeeds(
                 linear, angular, WheelRadius, Tread, out left, out right);

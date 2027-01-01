@@ -1,3 +1,4 @@
+using Arcanain.Robot;
 using UnityEngine;
 using SensorNoise;
 
@@ -85,10 +86,18 @@ namespace RosSharp.RosBridgeClient
         [Header("Noise")]
         [Tooltip("Adds gaussian noise matching the selected fix quality.")]
         public bool EnableNoise = true;
+        [Tooltip("RTK Fixed: noise of each sample [m]. Smaller than the reported accuracy on the real receiver. 0 uses the reported accuracy.")]
+        public float RtkFixedSampleSigma = 0.0f;
+        [Tooltip("RTK Fixed: slow wandering that the receiver does not report [m]. Real robot: about 0.004 under open sky, 0.04 near buildings. Can be changed while playing.")]
+        public float RtkFixedDriftSigma = 0.0f;
+        [Tooltip("How long the wandering takes to change [s].")]
+        public float DriftSeconds = 60.0f;
 
         private MessageTypes.Sensor.NavSatFix message;
         private Transform trans;
         private BoxMullerNoise noise;
+        private SlowError eastDrift;
+        private SlowError northDrift;
         private float publishPeriod;
         private float elapsed;
 
@@ -103,6 +112,9 @@ namespace RosSharp.RosBridgeClient
             base.Start();
             trans = GetComponent<Transform>();
             noise = new BoxMullerNoise();
+            GaussianNoise driftNoise = new GaussianNoise();
+            eastDrift = new SlowError(driftNoise, DriftSeconds);
+            northDrift = new SlowError(driftNoise, DriftSeconds);
             InitializeMessage();
         }
 
@@ -191,8 +203,13 @@ namespace RosSharp.RosBridgeClient
             if (EnableNoise && FixQuality != GnssFixQuality.NoFix)
             {
                 Accuracy accuracy = CurrentAccuracy();
-                east = noise.apply(east, accuracy.HorizontalSigma);
-                north = noise.apply(north, accuracy.HorizontalSigma);
+                bool isFixed = FixQuality == GnssFixQuality.RtkFixed;
+                double sigma = isFixed && RtkFixedSampleSigma > 0.0f
+                    ? RtkFixedSampleSigma
+                    : accuracy.HorizontalSigma;
+                double driftSigma = isFixed ? RtkFixedDriftSigma : 0.0;
+                east = noise.apply(east, sigma) + eastDrift.Update(driftSigma, publishPeriod);
+                north = noise.apply(north, sigma) + northDrift.Update(driftSigma, publishPeriod);
                 up = noise.apply(up, accuracy.VerticalSigma);
             }
 

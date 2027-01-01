@@ -112,4 +112,103 @@ public class RobotCoreTest
             odometry.Update(0.0, 0.0, i * PERIOD);
         Assert.AreEqual(0.0, odometry.Linear, TOLERANCE);
     }
+
+    [TestCase(0.0, 0.0, true)]
+    [TestCase(0.14, 0.13, false)]
+    [TestCase(0.14, 0.14, true)]  // boundary
+    [TestCase(-1.0, 0.0, true)]   // no negative delay
+    public void CommandsWaitForTheDelay(double seconds, double age, bool expected)
+    {
+        CommandDelay delay = new CommandDelay(seconds);
+        delay.Add(0.3, 0.1, 0.0);
+        double linear, angular;
+        Assert.AreEqual(expected, delay.TryTake(age, out linear, out angular));
+        Assert.AreEqual(expected ? 0.3 : 0.0, linear);
+        Assert.AreEqual(expected ? 0.1 : 0.0, angular);
+        if (expected)
+            Assert.IsFalse(delay.TryTake(age, out linear, out angular)); // handed over once
+    }
+
+    [Test]
+    public void DelayKeepsTheOrderAndSkipsToTheLatestDueCommand()
+    {
+        CommandDelay delay = new CommandDelay(0.1);
+        delay.Add(1.0, 0.0, 0.0);
+        delay.Add(2.0, 0.0, 0.05);
+        delay.Add(3.0, 0.0, 0.2);
+        double linear, angular;
+        Assert.IsTrue(delay.TryTake(0.16, out linear, out angular));
+        Assert.AreEqual(2.0, linear);
+        Assert.IsTrue(delay.TryTake(0.31, out linear, out angular));
+        Assert.AreEqual(3.0, linear);
+    }
+
+    [TestCase(0.0)]
+    [TestCase(0.02)]
+    public void GaussianNoiseHasTheGivenSigma(double sigma)
+    {
+        GaussianNoise noise = new GaussianNoise(1);
+        double sum = 0.0, squares = 0.0;
+        const int COUNT = 20000;
+        for (int i = 0; i < COUNT; i++)
+        {
+            double value = noise.Next(sigma);
+            sum += value;
+            squares += value * value;
+        }
+        Assert.AreEqual(0.0, sum / COUNT, 0.03 * sigma);
+        Assert.AreEqual(sigma, Math.Sqrt(squares / COUNT), 0.03 * sigma);
+    }
+
+    [TestCase(0.0, 0)]
+    [TestCase(1.0, 1000)]
+    public void ChanceAtItsLimits(double probability, int expected)
+    {
+        GaussianNoise noise = new GaussianNoise(1);
+        int count = 0;
+        for (int i = 0; i < 1000; i++)
+            count += noise.Chance(probability) ? 1 : 0;
+        Assert.AreEqual(expected, count);
+    }
+
+    [Test]
+    public void SlowErrorWandersSlowlyWithTheGivenSigma()
+    {
+        SlowError error = new SlowError(new GaussianNoise(1), 60.0);
+        double squares = 0.0, steps = 0.0, last = error.Update(0.04, 0.2);
+        const int COUNT = 1000000;
+        for (int i = 0; i < COUNT; i++)
+        {
+            double value = error.Update(0.04, 0.2);
+            squares += value * value;
+            steps += (value - last) * (value - last);
+            last = value;
+        }
+        Assert.AreEqual(0.04, Math.Sqrt(squares / COUNT), 0.004);
+        // sigma * sqrt(2 * period / time constant)
+        Assert.AreEqual(0.04 * Math.Sqrt(2.0 * 0.2 / 60.0), Math.Sqrt(steps / COUNT), 1e-4);
+    }
+
+    [TestCase(0.0)]
+    [TestCase(-1.0)]
+    public void SlowErrorNeedsATimeConstant(double value)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SlowError(new GaussianNoise(1), value));
+    }
+
+    [Test]
+    public void TurnErrorChangesOnlyTheTurn()
+    {
+        WheelOdometry odometry = new WheelOdometry(DIAMETER, TREAD, 5);
+        odometry.Update(0.0, 0.0, 0.0);
+        odometry.Update(-0.1, 0.1, PERIOD, 0.01);
+        double turn = 0.2 * DIAMETER / 2.0 / TREAD;
+        Assert.AreEqual(1.01 * turn, odometry.Yaw, TOLERANCE);
+        Assert.AreEqual(1.01 * turn / PERIOD, odometry.Angular, TOLERANCE);
+
+        odometry = new WheelOdometry(DIAMETER, TREAD, 5);
+        odometry.Update(0.5, 0.5, 0.0, 0.01);
+        Assert.AreEqual(0.0, odometry.Yaw, TOLERANCE);
+        Assert.AreEqual(0.5 * DIAMETER / 2.0, odometry.X, TOLERANCE);
+    }
 }
