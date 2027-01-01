@@ -4,12 +4,16 @@
 # Usage: run_trials.sh COUNT OUTPUT_DIR
 # Before: start Unity, rosbridge, and source the robot workspace.
 # Between runs the robot is driven back to the start with the ground truth.
+# The map server occasionally fails to activate, and then the robot never moves.
+# The nodes are restarted in that case, and the restarts are counted.
 set -eo pipefail
 
 COUNT=${1:?Usage: run_trials.sh COUNT OUTPUT_DIR}
 OUT=${2:?Usage: run_trials.sh COUNT OUTPUT_DIR}
 ROS2_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STARTUP_TIME=6
+MAP_TIMEOUT=10
+MAX_STARTS=3
 PIDS=()
 
 stop_nodes() {
@@ -24,15 +28,35 @@ stop_nodes() {
 trap stop_nodes EXIT
 set -m
 
+start_nodes() {
+    # Starts the launch file and succeeds once the map server is active.
+    local log=$1
+    ros2 launch "$ROS2_DIR/launch/walkway_autorun.launch.py" rviz:=false > "$log" 2>&1 &
+    PIDS+=($!)
+    for _ in $(seq $((MAP_TIMEOUT * 2))); do
+        if grep -q 'Managed nodes are active' "$log"; then return 0; fi
+        sleep 0.5
+    done
+    return 1
+}
+
 mkdir -p "$OUT"
 completed=0
+restarts=0
 for i in $(seq "$COUNT"); do
     echo "== run $i / $COUNT"
     python3 "$ROS2_DIR/tools/return_to_start.py"
 
-    ros2 launch "$ROS2_DIR/launch/walkway_autorun.launch.py" rviz:=false \
-        > "$OUT/run$i.launch.log" 2>&1 &
-    PIDS+=($!)
+    started=false
+    for n in $(seq "$MAX_STARTS"); do
+        if start_nodes "$OUT/run$i.launch.log"; then started=true; break; fi
+        echo "map server did not activate (start $n / $MAX_STARTS)"
+        stop_nodes
+        mv "$OUT/run$i.launch.log" "$OUT/run$i.failed_start$n.launch.log"
+        restarts=$((restarts + 1))
+    done
+    if [ "$started" = false ]; then continue; fi
+
     python3 "$ROS2_DIR/tools/evaluate_run.py" "$OUT/run$i.csv" > "$OUT/run$i.txt" 2>&1 &
     evaluation=$!
     sleep "$STARTUP_TIME"
@@ -45,5 +69,5 @@ for i in $(seq "$COUNT"); do
     cat "$OUT/run$i.txt"
     stop_nodes
 done
-echo "== $completed / $COUNT runs passed the goal"
+echo "== $completed / $COUNT runs passed the goal, $restarts failed starts"
 [ "$completed" -eq "$COUNT" ]
