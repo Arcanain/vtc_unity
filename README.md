@@ -285,6 +285,8 @@ ros2 topic echo /client_count --once   # 1 以上なら接続済み
 
 ### 3. 静的 TF を起動 (端末 2)
 
+`arcanain_robot`（つくばのシーン）では `arcanain_robot_tf.launch.xml` を、unit04 では次を使います。
+
 ```bash
 ros2 launch ros2/launch/unit04_tf.launch.xml
 ```
@@ -304,9 +306,36 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard \
   --ros-args -r /cmd_vel:=/diff_drive_controller/cmd_vel
 ```
 
-**リマップは必須です** (Unity 側は `/cmd_vel` を購読していません)。
+unit04 では**リマップが必須です** (`/cmd_vel` を購読していません)。`arcanain_robot` では不要です。
 
-### 6. 可視化
+### 6. 実機と同じノードで自律走行 (`arcanain_robot`)
+
+歩道の約 50 m を、実機と同じ emcl2 と pure pursuit で走ります。Unity と rosbridge を起動してから実行します。
+実機のワークスペースのビルドが必要です。`arcanain_robot_tf.launch.xml` は中で起動するので、別に起動しません。
+
+```bash
+source ~/ros2_ws_dev/install/setup.bash
+ros2 launch ros2/launch/walkway_autorun.launch.py            # 端末 2
+ros2 run decision_controller decision_control_node           # 端末 3（スペースキーで停止・再開）
+```
+
+真値と比べて誤差を記録しながら、自動で繰り返すこともできます。
+
+```bash
+ros2/tools/run_trials.sh 5 ~/sim_results/walkway             # 5 回。結果は CSV
+ros2/tools/return_to_start.py                                # スタート地点へ戻すだけ
+```
+
+pure pursuit はゴールの 0.1 m 以内に入らないと止まらず、周りを回り続けます。評価はゴールを通過した時点で終わります。
+
+別の場所の地図と経路は、`/scan` と `/sim/ground_truth` の rosbag から作れます。
+地図の原点は `ros2/maps/*_origin.yaml` に書きます。
+
+```bash
+ros2/tools/make_map.py <bag> <origin.yaml> <地図の名前> <経路.csv>
+```
+
+### 7. 可視化
 
 ```bash
 rviz2

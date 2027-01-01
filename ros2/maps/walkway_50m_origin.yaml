@@ -1,0 +1,6 @@
+# Pose of the map frame in sim_world: the start position of arcanain_robot in
+# VirtualTsukubaChallenge.unity. Used only to compare with /sim/ground_truth.
+sim_world_to_map:
+  x: -59.49
+  y: -220.60
+  yaw_deg: -93.53
