@@ -285,6 +285,7 @@ cd ~/vtc_unity
 
 `Assets/vtc_unity/Scenes/VirtualTsukubaChallenge.unity` を開き、▶ を押します。
 (柏の葉キャンパスは `Assets/vtc_unity/Scenes/KashiwaNoHa.unity`)
+市役所の屋根下区間は、別に作るシーンを使います。作り方は [tools/city_hall/README.md](tools/city_hall/README.md)。
 
 > rosbridge を再起動した場合は、**Unity の Play を停止 → 再開**してください。ROS# は自動再接続しません。
 
