@@ -24,8 +24,8 @@ namespace RosSharp.RosBridgeClient
     /// GNSS receiver simulator publishing sensor_msgs/NavSatFix, shaped after
     /// the u-blox receiver on the real robot so the two can be swapped.
     /// The Unity world origin is treated as the local tangent plane origin
-    /// given by OriginLatitude / OriginLongitude / OriginAltitude, with
-    /// Unity +x as East, +z as North and +y as Up.
+    /// given by OriginLatitude / OriginLongitude / OriginAltitude. ForwardBearing
+    /// says which way Unity +z points (about south in the Tsukuba scenes).
     /// Attach to the same GameObject as a RosConnector, e.g. the gps link
     /// of unit04.
     /// </summary>
@@ -65,13 +65,13 @@ namespace RosSharp.RosBridgeClient
         public Accuracy SingleAccuracy = new Accuracy(1.50f, 3.00f);
 
         [Header("Geodetic origin of the Unity world origin")]
-        // Estimated, not surveyed. Chosen so the robot's start position in
-        // VirtualTsukubaChallenge.unity (Unity x 220.6, z -59.49) lands on the
-        // Tsukuba Challenge start area in front of Tsukuba City Hall,
-        // 36.0833 N / 140.0764 E.
+        // Tsukuba scenes: from the city hall columns, matched to the public
+        // point cloud of the course (JGD2024) and checked on an aerial photo.
         [Tooltip("Real world coordinate that Unity (0,0,0) represents.")]
-        public double OriginLatitude = 36.083834;
-        public double OriginLongitude = 140.073947;
+        public double OriginLatitude = 36.08229414;
+        public double OriginLongitude = 140.07964293;
+        [Tooltip("Compass bearing of Unity +z [deg], clockwise from north. Read when the scene starts.")]
+        public double ForwardBearing = 181.54;
         // The scene's Y axis already carries the real elevation in meters: the
         // robot starts at Y = 25.1, matching the roughly 25 m elevation of the
         // Kenkyu-gakuen area. NavSatFix.altitude is WGS84 ellipsoidal height,
@@ -100,12 +100,7 @@ namespace RosSharp.RosBridgeClient
         private SlowError northDrift;
         private float publishPeriod;
         private float elapsed;
-
-        // WGS84 semi-major axis. A spherical approximation is accurate
-        // enough over the few hundred meters a course spans.
-        private const double EarthRadius = 6378137.0;
-        private const double RadToDeg = 180.0 / System.Math.PI;
-        private const double DegToRad = System.Math.PI / 180.0;
+        private LocalTangentPlane plane;
 
         protected override void Start()
         {
@@ -115,6 +110,7 @@ namespace RosSharp.RosBridgeClient
             GaussianNoise driftNoise = new GaussianNoise();
             eastDrift = new SlowError(driftNoise, DriftSeconds);
             northDrift = new SlowError(driftNoise, DriftSeconds);
+            plane = new LocalTangentPlane(OriginLatitude, OriginLongitude, ForwardBearing);
             InitializeMessage();
         }
 
@@ -196,8 +192,8 @@ namespace RosSharp.RosBridgeClient
 
             Vector3 position = trans.position;
 
-            double east = position.x;
-            double north = position.z;
+            double east, north;
+            plane.ToEastNorth(position.x, position.z, out east, out north);
             double up = position.y;
 
             if (EnableNoise && FixQuality != GnssFixQuality.NoFix)
@@ -213,9 +209,10 @@ namespace RosSharp.RosBridgeClient
                 up = noise.apply(up, accuracy.VerticalSigma);
             }
 
-            message.latitude = OriginLatitude + (north / EarthRadius) * RadToDeg;
-            message.longitude = OriginLongitude
-                + (east / (EarthRadius * System.Math.Cos(OriginLatitude * DegToRad))) * RadToDeg;
+            double latitude, longitude;
+            plane.ToLatitudeLongitude(east, north, out latitude, out longitude);
+            message.latitude = latitude;
+            message.longitude = longitude;
             message.altitude = OriginAltitude + up;
 
             message.header.Update();

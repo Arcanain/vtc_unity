@@ -211,4 +211,45 @@ public class RobotCoreTest
         Assert.AreEqual(0.0, odometry.Yaw, TOLERANCE);
         Assert.AreEqual(0.5 * DIAMETER / 2.0, odometry.X, TOLERANCE);
     }
+
+    [TestCase(0.0, 1.0, 2.0, 1.0, 2.0)]        // +z north, +x east
+    [TestCase(90.0, 1.0, 2.0, 2.0, -1.0)]      // +z east, +x south
+    [TestCase(180.0, 1.0, 2.0, -1.0, -2.0)]    // +z south, +x west
+    [TestCase(270.0, 1.0, 2.0, -2.0, 1.0)]     // +z west, +x north
+    [TestCase(360.0, 1.0, 2.0, 1.0, 2.0)]      // boundary: full circle
+    [TestCase(181.54, 0.0, 0.0, 0.0, 0.0)]     // boundary: the origin
+    public void SceneAxesTurnWithTheBearing(
+        double bearing, double right, double forward, double east, double north)
+    {
+        double actualEast, actualNorth;
+        new LocalTangentPlane(36.0, 140.0, bearing)
+            .ToEastNorth(right, forward, out actualEast, out actualNorth);
+        Assert.AreEqual(east, actualEast, TOLERANCE);
+        Assert.AreEqual(north, actualNorth, TOLERANCE);
+    }
+
+    // Expected values: east and north put through ECEF on the WGS84 ellipsoid.
+    [TestCase(0.0, 0.0, 36.000000000, 140.000000000)]        // boundary: the origin
+    [TestCase(0.0, 100.0, 36.000901234, 140.000000000)]
+    [TestCase(100.0, 0.0, 35.999999995, 140.001109094)]
+    [TestCase(0.0, -100.0, 35.999098766, 140.000000000)]
+    [TestCase(-100.0, 0.0, 35.999999995, 139.998890906)]
+    public void LatitudeAndLongitude(double east, double north, double latitude, double longitude)
+    {
+        const double ONE_CENTIMETER = 1e-7;  // [deg]
+        double actualLatitude, actualLongitude;
+        new LocalTangentPlane(36.0, 140.0, 0.0)
+            .ToLatitudeLongitude(east, north, out actualLatitude, out actualLongitude);
+        Assert.AreEqual(latitude, actualLatitude, ONE_CENTIMETER);
+        Assert.AreEqual(longitude, actualLongitude, ONE_CENTIMETER);
+    }
+
+    [TestCase(90.0)]
+    [TestCase(-90.0)]
+    [TestCase(double.NaN)]
+    public void OriginNearThePolesIsRejected(double latitude)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => new LocalTangentPlane(latitude, 140.0, 0.0));
+    }
 }
